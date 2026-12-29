@@ -629,14 +629,17 @@ export function HeroScrollStage({ onStartSplitting }: HeroScrollStageProps) {
           }}
         />
 
-        {/* Opening Full-Screen Bold "SplitLedger" Wordmark — clean, zero card clutter behind it */}
+        {/* Opening Full-Screen Bold Italic Serif "SplitLedger" Wordmark & Signature — zero card clutter behind it */}
         <div
           ref={wordmarkRef}
           className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-6 text-center will-change-[transform,opacity]"
         >
-          <h1 className="select-none text-[clamp(3.6rem,15.5vw,13rem)] leading-[0.9] font-semibold tracking-[-0.045em] text-[#151615]">
+          <h1 className="select-none pr-[0.06em] font-signature italic font-bold text-[clamp(3.3rem,14vw,12.5rem)] leading-[0.98] tracking-[-0.02em] text-[#151615]">
             SplitLedger
           </h1>
+          <p className="mt-4 sm:mt-6 select-none font-signature italic font-bold text-[clamp(1.1rem,2.3vw,1.85rem)] tracking-[0.01em] text-[#2C3426]">
+            Fair splits. Zero friction.
+          </p>
         </div>
 
         {/* Alternating Left / Right Dedicated Side Headline Columns (vertically centered on desktop) */}
