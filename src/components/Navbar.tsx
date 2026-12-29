@@ -27,7 +27,7 @@ export function Navbar({
   onStartSplitting,
 }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-50 border-b border-[#EFECE6] bg-white/92 backdrop-blur-md">
+    <header className="sticky top-0 z-50 rounded-t-2xl border-b border-[#EFECE6] bg-white/92 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6">
         {/* Left: Sage menu chip + clean wordmark */}
         <button

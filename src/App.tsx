@@ -3,7 +3,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AmbientScrollParallax } from './components/AmbientScrollParallax';
 import { Footer } from './components/Footer';
 import { GroupAnalyticsView } from './components/GroupAnalyticsView';
-import { HeroEditorial } from './components/HeroEditorial';
+import { HeroScrollStage } from './components/HeroScrollStage';
 import { HowItWorks } from './components/HowItWorks';
 import { NAV_TABS, Navbar } from './components/Navbar';
 import type { AppScreen } from './components/Navbar';
@@ -127,19 +127,13 @@ export function App() {
     setFocusTrigger((prev) => prev + 1);
   }, [activeScreen]);
 
-  const handleViewFlow = useCallback(() => {
-    setDirection(1);
-    setActiveScreen('flow');
-    setPendingScrollTarget('top');
-  }, []);
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen bg-[#F8E6DD] p-1.5 sm:p-2.5 md:p-3 text-[#151615] overflow-x-clip">
         <AmbientScrollParallax />
 
-        {/* Crisp White Editorial Shell */}
-        <div className="relative z-10 mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-[1360px] flex-col overflow-hidden rounded-2xl border border-[#EDE3DC] bg-white shadow-sm">
+        {/* Crisp White Editorial Shell (overflow-x-clip preserves position: sticky on the scroll hero) */}
+        <div className="relative z-10 mx-auto flex min-h-[calc(100vh-1.5rem)] max-w-[1360px] flex-col overflow-x-clip rounded-2xl border border-[#EDE3DC] bg-white shadow-sm">
           <Navbar
             activeScreen={activeScreen}
             onSelectScreen={handleSelectScreen}
@@ -163,13 +157,7 @@ export function App() {
                   animate="center"
                   exit="exit"
                 >
-                  <HeroEditorial
-                    expenses={ledger.expenses}
-                    summary={ledger.summary}
-                    onStartSplitting={handleStartSplitting}
-                    onViewBreakdown={handleStartSplitting}
-                    onViewFlow={handleViewFlow}
-                  />
+                  <HeroScrollStage onStartSplitting={handleStartSplitting} />
                   <SplitterWorkspace ledger={ledger} focusTrigger={focusTrigger} />
                   <HowItWorks />
                 </motion.div>
