@@ -1,5 +1,4 @@
 import { motion } from 'framer-motion';
-import { SplitLedgerLogo } from './SplitLedgerLogo';
 
 export type AppScreen = 'overview' | 'flow' | 'analytics';
 
@@ -28,23 +27,29 @@ export function Navbar({
   onStartSplitting,
 }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-50 bg-[#09090B]/85 backdrop-blur-md border-b border-[#27272A]">
-      <div className="mx-auto flex h-14 max-w-[1160px] items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-50 border-b border-[#EFECE6] bg-white/92 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-[1360px] items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Left: Sage menu chip + clean wordmark */}
         <button
           type="button"
           onClick={onLogoClick}
-          className="inline-flex shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3F3F46] cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5F7A52] cursor-pointer"
         >
-          <SplitLedgerLogo className="h-5 w-5 shrink-0" />
-          <span className="text-[15px] font-medium tracking-[-0.02em] text-[#FAFAFA]">
-            SplitLedger
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#EFF2E9] text-[#2C3426] transition-transform duration-150 hover:-translate-y-0.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="2" y="5.5" width="13.5" height="4.25" rx="1.25" fill="#2C3426" />
+              <rect x="8.5" y="14.25" width="13.5" height="4.25" rx="1.25" fill="#FE8A70" />
+            </svg>
+          </span>
+          <span className="text-[20px] font-semibold tracking-tighter text-[#232921] leading-none">
+            splitledger
           </span>
         </button>
 
-        {/* Desktop segmented tab switcher with Framer Motion layoutId pill */}
+        {/* Center: Warm sage segmented tab switcher with Framer Motion layoutId pill */}
         <nav
           aria-label="Primary views"
-          className="hidden md:flex items-center rounded-lg border border-[#27272A] bg-[#111113] p-1"
+          className="hidden md:flex items-center rounded-xl border border-[#E2E5DC] bg-[#EFF2E9] p-1"
         >
           {NAV_TABS.map((tab) => {
             const isActive = activeScreen === tab.id;
@@ -54,15 +59,15 @@ export function Navbar({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => onSelectScreen(tab.id)}
-                className={`relative rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3F3F46] cursor-pointer whitespace-nowrap ${
-                  isActive ? 'text-[#FAFAFA]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                className={`relative rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5F7A52] cursor-pointer whitespace-nowrap ${
+                  isActive ? 'text-[#151615]' : 'text-[#5B5E56] hover:text-[#151615]'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="activeNavTabDesktop"
                     transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.8 }}
-                    className="absolute inset-0 rounded-md border border-[#3F3F46]/90 bg-[#18181B]"
+                    className="absolute inset-0 rounded-lg border border-[#E2E5DC] bg-white shadow-[0_1px_2px_rgba(21,22,21,0.06)]"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
@@ -71,21 +76,30 @@ export function Navbar({
           })}
         </nav>
 
+        {/* Right: Compact coral pill CTA with charcoal arrow tile */}
         <button
           type="button"
           onClick={onStartSplitting}
-          className="inline-flex shrink-0 items-center justify-center rounded-md bg-[#FAFAFA] px-3.5 py-1.5 text-xs font-medium text-[#09090B] transition-colors duration-150 hover:bg-[#E4E4E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA]/40 cursor-pointer whitespace-nowrap"
+          className="cta-pill inline-flex h-9 shrink-0 items-center justify-between gap-2.5 rounded-lg pl-3 pr-1.5 text-xs font-medium tracking-tight cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5F7A52]"
         >
-          Start Splitting
+          <span>Start splitting</span>
+          <span
+            aria-hidden="true"
+            className="cta-arrow grid h-6 w-6 shrink-0 place-items-center rounded-[5px] bg-[#242424]"
+          >
+            <svg width="9" height="8" viewBox="0 0 9 8" fill="none" stroke="#E4E4E7" strokeWidth="1.25">
+              <path d="M0 4h8M4.8 .8 8 4 4.8 7.2" />
+            </svg>
+          </span>
         </button>
       </div>
 
       {/* Mobile segmented tab switcher bar */}
       <nav
         aria-label="Primary views mobile"
-        className="flex md:hidden border-t border-[#27272A] bg-[#09090B]/95 px-3 py-2"
+        className="flex md:hidden border-t border-[#EFECE6] bg-white px-3 py-2"
       >
-        <div className="grid w-full grid-cols-3 gap-1 rounded-lg border border-[#27272A] bg-[#111113] p-1">
+        <div className="grid w-full grid-cols-3 gap-1 rounded-xl border border-[#E2E5DC] bg-[#EFF2E9] p-1">
           {NAV_TABS.map((tab) => {
             const isActive = activeScreen === tab.id;
             const shortLabel =
@@ -100,15 +114,15 @@ export function Navbar({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => onSelectScreen(tab.id)}
-                className={`relative rounded-md px-2 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3F3F46] cursor-pointer whitespace-nowrap ${
-                  isActive ? 'text-[#FAFAFA]' : 'text-[#A1A1AA]'
+                className={`relative rounded-lg px-2 py-1.5 text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                  isActive ? 'text-[#151615]' : 'text-[#5B5E56]'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="activeNavTabMobile"
                     transition={{ type: 'spring', stiffness: 420, damping: 34, mass: 0.8 }}
-                    className="absolute inset-0 rounded-md border border-[#3F3F46]/90 bg-[#18181B]"
+                    className="absolute inset-0 rounded-lg border border-[#E2E5DC] bg-white shadow-[0_1px_2px_rgba(21,22,21,0.06)]"
                   />
                 )}
                 <span className="relative z-10">{shortLabel}</span>

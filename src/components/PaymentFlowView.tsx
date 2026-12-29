@@ -71,8 +71,6 @@ export function PaymentFlowView({
     [summary.balances]
   );
 
-  // Count naive direct pairwise edges (every debtor paying each creditor for each shared bill)
-  // to highlight how much the greedy simplification reduces transfers.
   const naiveEdgeCount = useMemo(() => {
     const pairSet = new Set<string>();
     const participantSet = new Set(participants);
@@ -109,7 +107,6 @@ export function PaymentFlowView({
   const settlementProgress =
     totalToSettleCents > 0 ? settledAmountCents / totalToSettleCents : 1;
 
-  // Dynamic SVG coordinate layout for debtors (left) → creditors (right)
   const layout = useMemo(() => {
     const svgWidth = 860;
     const nodeWidth = 196;
@@ -123,10 +120,7 @@ export function PaymentFlowView({
     const contentHeight = maxRows * nodeHeight + (maxRows - 1) * rowGap;
     const svgHeight = Math.max(260, contentHeight + padY * 2);
 
-    const placeColumn = (
-      items: typeof debtors,
-      x: number
-    ): PositionedNode[] => {
+    const placeColumn = (items: typeof debtors, x: number): PositionedNode[] => {
       const colHeight = items.length * nodeHeight + Math.max(0, items.length - 1) * rowGap;
       const startY = (svgHeight - colHeight) / 2;
       return items.map((item, idx) => ({
@@ -144,10 +138,7 @@ export function PaymentFlowView({
     const debtorMap = new Map(debtorNodes.map((n) => [n.name, n]));
     const creditorMap = new Map(creditorNodes.map((n) => [n.name, n]));
 
-    const maxTransfer = Math.max(
-      1,
-      ...summary.transfers.map((t) => t.amountCents)
-    );
+    const maxTransfer = Math.max(1, ...summary.transfers.map((t) => t.amountCents));
 
     const edges = summary.transfers
       .map((transfer, idx) => {
@@ -163,7 +154,6 @@ export function PaymentFlowView({
         const path = `M ${x1} ${y1} C ${x1 + cpOffset} ${y1}, ${x2 - cpOffset} ${y2}, ${x2} ${y2}`;
 
         const midX = (x1 + x2) / 2;
-        // Slight vertical offset when multiple edges share the center to keep labels readable
         const t = 0.5;
         const bezierY =
           (1 - t) ** 3 * y1 +
@@ -226,9 +216,7 @@ export function PaymentFlowView({
   const isEdgeHighlighted = (edge: { key: string; transfer: SettlementTransfer }) => {
     if (hoveredKey) return hoveredKey === edge.key;
     if (hoveredPerson) {
-      return (
-        edge.transfer.from === hoveredPerson || edge.transfer.to === hoveredPerson
-      );
+      return edge.transfer.from === hoveredPerson || edge.transfer.to === hoveredPerson;
     }
     return true;
   };
@@ -252,15 +240,19 @@ export function PaymentFlowView({
   const savedTransfers = Math.max(0, naiveEdgeCount - summary.transfers.length);
 
   return (
-    <section className="mx-auto max-w-[1160px] px-5 sm:px-6 py-10 sm:py-14 flex flex-col gap-8">
+    <section className="mx-auto max-w-[1180px] px-4 sm:px-8 lg:px-10 py-10 sm:py-14 flex flex-col gap-8">
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] sm:text-[32px] leading-[1.16] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
-            Payment Flow
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[#5B5E56]">
+            Settlement Graph
+          </p>
+          <h1 className="mt-1 text-3xl sm:text-[38px] leading-tight font-medium tracking-tight text-[#151615]">
+            Payment{' '}
+            <em className="font-serif text-4xl sm:text-[42px] italic font-normal">flow</em>
           </h1>
-          <p className="max-w-2xl text-sm font-normal text-[#A1A1AA]">
-            Simplified payout graph mapping debtors to creditors in the fewest transfers.
+          <p className="mt-1.5 max-w-2xl text-[13.5px] text-[#5B5E56]">
+            Interactive payout graph mapping debtors to creditors in the fewest transfers.
           </p>
         </div>
 
@@ -268,17 +260,17 @@ export function PaymentFlowView({
           type="button"
           onClick={() => void handleCopySummary()}
           disabled={summary.transfers.length === 0}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border border-[#27272A] bg-transparent px-3.5 py-2 text-xs font-medium text-[#FAFAFA] transition-colors duration-150 hover:border-[#3F3F46] hover:bg-[#18181B] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3F3F46] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#EFF2E9] px-3.5 py-2 text-xs font-medium text-[#232921] transition-colors hover:bg-[#E4E9DC] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
         >
           {copied ? (
             <>
-              <Check className="h-3.5 w-3.5 text-[#4ADE80]" strokeWidth={1.75} aria-hidden="true" />
-              <span className="text-[#4ADE80]">Copied!</span>
+              <Check className="h-3.5 w-3.5 text-[#3F6212]" strokeWidth={2} aria-hidden="true" />
+              <span className="text-[#3F6212]">Copied!</span>
             </>
           ) : (
             <>
-              <Copy className="h-3.5 w-3.5 text-[#A1A1AA]" strokeWidth={1.5} aria-hidden="true" />
-              <span>Copy Settlement Summary</span>
+              <Copy className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+              <span>Copy summary</span>
             </>
           )}
         </button>
@@ -286,22 +278,38 @@ export function PaymentFlowView({
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <InteractiveLedgerCard reveal="mount" delay={0.02} tiltStrength={2} className="p-5 flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-[#A1A1AA]">Total to Settle</span>
-          <span className="font-mono text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#FAFAFA] tabular-nums">
+        <InteractiveLedgerCard
+          reveal="mount"
+          delay={0.02}
+          tiltStrength={2}
+          surfaceClassName="bg-[#FE8A70] border-[#FE8A70]"
+          className="p-5 flex flex-col gap-1.5"
+        >
+          <span className="text-[10.5px] font-medium uppercase tracking-wider text-[#3A1F17]">
+            Total to Settle
+          </span>
+          <span className="font-mono text-[28px] leading-[1.2] font-medium tracking-tight text-[#1F110C] tabular-nums">
             {formatCents(totalToSettleCents)}
           </span>
-          <span className="text-xs text-[#71717A]">
+          <span className="text-xs text-[#4A2419]">
             {formatCents(totalToSettleCents - settledAmountCents)} remaining
           </span>
         </InteractiveLedgerCard>
 
-        <InteractiveLedgerCard reveal="mount" delay={0.07} tiltStrength={2} className="p-5 flex flex-col gap-1.5">
-          <span className="text-xs font-medium text-[#A1A1AA]">Transfers Required</span>
-          <span className="font-mono text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#FAFAFA] tabular-nums">
+        <InteractiveLedgerCard
+          reveal="mount"
+          delay={0.07}
+          tiltStrength={2}
+          surfaceClassName="bg-[#EFF2E9]"
+          className="p-5 flex flex-col gap-1.5"
+        >
+          <span className="text-[10.5px] font-medium uppercase tracking-wider text-[#5B5E56]">
+            Transfers Required
+          </span>
+          <span className="font-mono text-[28px] leading-[1.2] font-medium tracking-tight text-[#151615] tabular-nums">
             {summary.transfers.length}
           </span>
-          <span className="text-xs text-[#71717A]">
+          <span className="text-xs text-[#5B5E56]">
             {savedTransfers > 0
               ? `${savedTransfers} fewer than ${naiveEdgeCount} direct edges`
               : summary.transfers.length === 0
@@ -310,19 +318,27 @@ export function PaymentFlowView({
           </span>
         </InteractiveLedgerCard>
 
-        <InteractiveLedgerCard reveal="mount" delay={0.12} tiltStrength={2} className="p-5 flex flex-col gap-2">
+        <InteractiveLedgerCard
+          reveal="mount"
+          delay={0.12}
+          tiltStrength={2}
+          surfaceClassName="bg-[#FAF9F5]"
+          className="p-5 flex flex-col gap-2"
+        >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#A1A1AA]">Settlement Progress</span>
-            <span className="font-mono text-xs text-[#A1A1AA] tabular-nums">
+            <span className="text-[10.5px] font-medium uppercase tracking-wider text-[#5B5E56]">
+              Settlement Progress
+            </span>
+            <span className="font-mono text-xs text-[#5B5E56] tabular-nums">
               {settledCount}/{summary.transfers.length}
             </span>
           </div>
-          <span className="font-mono text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#FAFAFA] tabular-nums">
+          <span className="font-mono text-[28px] leading-[1.2] font-medium tracking-tight text-[#151615] tabular-nums">
             {Math.round(settlementProgress * 100)}%
           </span>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-[#27272A]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E5DC]">
             <motion.div
-              className="h-full origin-left rounded-full bg-[#4ADE80]"
+              className="h-full origin-left rounded-full bg-[#5F7A52]"
               initial={{ scaleX: 0 }}
               animate={{ scaleX: settlementProgress }}
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -333,42 +349,42 @@ export function PaymentFlowView({
 
       {/* Empty State */}
       {summary.transfers.length === 0 ? (
-        <div className="rounded-[10px] border border-[#27272A] bg-[#111113] px-6 py-16 flex flex-col items-center text-center gap-4">
-          <CheckCircle2 className="h-6 w-6 text-[#4ADE80]" strokeWidth={1.5} aria-hidden="true" />
+        <div className="flex flex-col items-center rounded-2xl border border-[#E2E5DC] bg-[#FAF9F5] px-6 py-16 text-center gap-4">
+          <CheckCircle2 className="h-7 w-7 text-[#3F6212]" strokeWidth={1.6} aria-hidden="true" />
           <div className="flex flex-col gap-1">
-            <h2 className="text-base font-medium text-[#FAFAFA]">All settled up</h2>
-            <p className="max-w-sm text-sm text-[#A1A1AA]">
-              Every participant balance is zero. Add expenses in the splitter to generate a payout graph.
+            <h2 className="text-base font-medium text-[#151615]">All settled up</h2>
+            <p className="max-w-sm text-sm text-[#5B5E56]">
+              Every participant balance is zero. Log expenses in the splitter to generate a payout graph.
             </p>
           </div>
           <button
             type="button"
             onClick={onGoToSplitter}
-            className="mt-1 inline-flex items-center justify-center rounded-md bg-[#FAFAFA] px-4 py-2 text-xs font-medium text-[#09090B] transition-colors duration-150 hover:bg-[#E4E4E7] cursor-pointer"
+            className="cta-pill mt-1 inline-flex h-10 items-center justify-center rounded-xl px-4 text-xs font-medium cursor-pointer"
           >
-            Go to Splitter
+            Go to splitter
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Interactive SVG Flow Graph */}
-          <article className="lg:col-span-8 rounded-[10px] border border-[#27272A] bg-[#111113] p-5 sm:p-6 flex flex-col gap-5">
-            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#27272A] pb-4">
-              <div className="flex flex-col gap-0.5">
-                <h2 className="text-base font-medium tracking-[-0.01em] text-[#FAFAFA]">
-                  Settlement Graph
+          <article className="lg:col-span-8 flex flex-col gap-5 rounded-2xl border border-[#E2E5DC] bg-[#FAF9F5] p-5 sm:p-6">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E5DC] pb-4">
+              <div>
+                <h2 className="text-base font-medium tracking-tight text-[#151615]">
+                  Simplified Payout Paths
                 </h2>
-                <p className="text-xs text-[#A1A1AA]">
-                  Hover a node or transfer row to trace its exact payout path.
+                <p className="mt-0.5 text-xs text-[#5B5E56]">
+                  Hover a node or checklist row to trace its exact route. Click to mark settled.
                 </p>
               </div>
-              <div className="flex items-center gap-4 text-xs text-[#A1A1AA]">
+              <div className="flex items-center gap-4 text-xs text-[#5B5E56]">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#F87171]" aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full bg-[#B93822]" aria-hidden="true" />
                   Pays out
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full bg-[#3F6212]" aria-hidden="true" />
                   Receives
                 </span>
               </div>
@@ -391,7 +407,7 @@ export function PaymentFlowView({
                     markerHeight="6"
                     orient="auto-start-reverse"
                   >
-                    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#FAFAFA" />
+                    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2C3426" />
                   </marker>
                   <marker
                     id="flow-arrow-muted"
@@ -402,7 +418,7 @@ export function PaymentFlowView({
                     markerHeight="6"
                     orient="auto-start-reverse"
                   >
-                    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#52525B" />
+                    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#9BA892" />
                   </marker>
                   <marker
                     id="flow-arrow-settled"
@@ -413,45 +429,29 @@ export function PaymentFlowView({
                     markerHeight="6"
                     orient="auto-start-reverse"
                   >
-                    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#4ADE80" />
+                    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#3F6212" />
                   </marker>
                 </defs>
 
-                {/* Column labels */}
-                <text
-                  x={24}
-                  y={18}
-                  fill="#71717A"
-                  fontSize="11"
-                  fontWeight="500"
-                  fontFamily="Inter, sans-serif"
-                >
+                <text x={24} y={18} fill="#5B5E56" fontSize="11" fontWeight="600" fontFamily="Instrument Sans, sans-serif">
                   Debtors
                 </text>
-                <text
-                  x={layout.svgWidth - 24}
-                  y={18}
-                  fill="#71717A"
-                  fontSize="11"
-                  fontWeight="500"
-                  textAnchor="end"
-                  fontFamily="Inter, sans-serif"
-                >
+                <text x={layout.svgWidth - 24} y={18} fill="#5B5E56" fontSize="11" fontWeight="600" textAnchor="end" fontFamily="Instrument Sans, sans-serif">
                   Creditors
                 </text>
 
-                {/* Connecting Bézier flow paths */}
                 {layout.edges.map((edge) => {
                   const active = isEdgeHighlighted(edge);
                   const isSettled = settledTransferKeys.has(edge.key);
+                  const isFocused = hoveredKey === edge.key || hoveredPerson !== null;
                   const strokeColor = isSettled
-                    ? '#4ADE80'
-                    : active && (hoveredKey === edge.key || hoveredPerson !== null)
-                      ? '#FAFAFA'
-                      : '#52525B';
+                    ? '#3F6212'
+                    : active && isFocused
+                      ? '#2C3426'
+                      : '#9BA892';
                   const markerId = isSettled
                     ? 'url(#flow-arrow-settled)'
-                    : active && (hoveredKey === edge.key || hoveredPerson !== null)
+                    : active && isFocused
                       ? 'url(#flow-arrow-active)'
                       : 'url(#flow-arrow-muted)';
 
@@ -463,13 +463,7 @@ export function PaymentFlowView({
                       onClick={() => onToggleTransferSettled(edge.key)}
                       className="cursor-pointer"
                     >
-                      {/* Invisible wider hit target for effortless hovering */}
-                      <path
-                        d={edge.path}
-                        fill="none"
-                        stroke="transparent"
-                        strokeWidth={18}
-                      />
+                      <path d={edge.path} fill="none" stroke="transparent" strokeWidth={18} />
                       <motion.path
                         d={edge.path}
                         fill="none"
@@ -481,23 +475,18 @@ export function PaymentFlowView({
                         initial={{ pathLength: 0, opacity: 0 }}
                         animate={{
                           pathLength: 1,
-                          opacity: active ? (isSettled ? 0.65 : 0.92) : 0.14,
+                          opacity: active ? (isSettled ? 0.72 : 0.95) : 0.16,
                         }}
                         transition={{
-                          pathLength: {
-                            duration: 0.55,
-                            delay: edge.idx * 0.08,
-                            ease: [0.22, 1, 0.36, 1],
-                          },
+                          pathLength: { duration: 0.55, delay: edge.idx * 0.08, ease: [0.22, 1, 0.36, 1] },
                           opacity: { duration: 0.18 },
                         }}
                       />
 
-                      {/* Amount badge positioned along curve midpoint */}
                       {(layout.edges.length <= 5 || hoveredKey === edge.key) && (
                         <motion.g
                           initial={{ opacity: 0 }}
-                          animate={{ opacity: active ? 1 : 0.16 }}
+                          animate={{ opacity: active ? 1 : 0.2 }}
                           transition={{ duration: 0.2, delay: edge.idx * 0.08 + 0.15 }}
                         >
                           <rect
@@ -506,14 +495,8 @@ export function PaymentFlowView({
                             width={84}
                             height={24}
                             rx={6}
-                            fill="#09090B"
-                            stroke={
-                              isSettled
-                                ? '#4ADE80'
-                                : hoveredKey === edge.key
-                                  ? '#FAFAFA'
-                                  : '#27272A'
-                            }
+                            fill={isSettled ? '#EFF2E9' : '#FFFFFF'}
+                            stroke={isSettled ? '#5F7A52' : hoveredKey === edge.key ? '#2C3426' : '#D8DDD0'}
                             strokeWidth={1}
                           />
                           <text
@@ -523,7 +506,7 @@ export function PaymentFlowView({
                             fontSize="11.5"
                             fontWeight="500"
                             fontFamily="JetBrains Mono, monospace"
-                            fill={isSettled ? '#4ADE80' : '#FAFAFA'}
+                            fill={isSettled ? '#3F6212' : '#151615'}
                             style={{ fontVariantNumeric: 'tabular-nums' }}
                           >
                             {formatCents(edge.transfer.amountCents)}
@@ -534,7 +517,6 @@ export function PaymentFlowView({
                   );
                 })}
 
-                {/* Debtor Nodes (Left) */}
                 {layout.debtorNodes.map((node, idx) => {
                   const highlighted = isNodeHighlighted(node.name);
                   return (
@@ -552,26 +534,19 @@ export function PaymentFlowView({
                         y={node.y}
                         width={node.width}
                         height={node.height}
-                        rx={8}
-                        fill="#0E0E10"
-                        stroke={hoveredPerson === node.name ? '#FAFAFA' : '#27272A'}
+                        rx={10}
+                        fill="#FFFFFF"
+                        stroke={hoveredPerson === node.name ? '#2C3426' : '#D8DDD0'}
                         strokeWidth={1}
                       />
-                      <circle cx={node.x + 16} cy={node.y + node.height / 2} r={3.5} fill="#F87171" />
-                      <text
-                        x={node.x + 30}
-                        y={node.y + 26}
-                        fill="#FAFAFA"
-                        fontSize="13.5"
-                        fontWeight="500"
-                        fontFamily="Inter, sans-serif"
-                      >
+                      <circle cx={node.x + 16} cy={node.y + node.height / 2} r={3.5} fill="#B93822" />
+                      <text x={node.x + 30} y={node.y + 26} fill="#151615" fontSize="13.5" fontWeight="500" fontFamily="Instrument Sans, sans-serif">
                         {node.name.length > 15 ? `${node.name.slice(0, 14)}…` : node.name}
                       </text>
                       <text
                         x={node.x + 30}
                         y={node.y + 44}
-                        fill="#F87171"
+                        fill="#B93822"
                         fontSize="12"
                         fontWeight="500"
                         fontFamily="JetBrains Mono, monospace"
@@ -583,7 +558,6 @@ export function PaymentFlowView({
                   );
                 })}
 
-                {/* Creditor Nodes (Right) */}
                 {layout.creditorNodes.map((node, idx) => {
                   const highlighted = isNodeHighlighted(node.name);
                   return (
@@ -601,31 +575,19 @@ export function PaymentFlowView({
                         y={node.y}
                         width={node.width}
                         height={node.height}
-                        rx={8}
-                        fill="#0E0E10"
-                        stroke={hoveredPerson === node.name ? '#FAFAFA' : '#27272A'}
+                        rx={10}
+                        fill="#EFF2E9"
+                        stroke={hoveredPerson === node.name ? '#2C3426' : '#C8CFC0'}
                         strokeWidth={1}
                       />
-                      <circle
-                        cx={node.x + node.width - 16}
-                        cy={node.y + node.height / 2}
-                        r={3.5}
-                        fill="#4ADE80"
-                      />
-                      <text
-                        x={node.x + 18}
-                        y={node.y + 26}
-                        fill="#FAFAFA"
-                        fontSize="13.5"
-                        fontWeight="500"
-                        fontFamily="Inter, sans-serif"
-                      >
+                      <circle cx={node.x + node.width - 16} cy={node.y + node.height / 2} r={3.5} fill="#3F6212" />
+                      <text x={node.x + 18} y={node.y + 26} fill="#151615" fontSize="13.5" fontWeight="500" fontFamily="Instrument Sans, sans-serif">
                         {node.name.length > 15 ? `${node.name.slice(0, 14)}…` : node.name}
                       </text>
                       <text
                         x={node.x + 18}
                         y={node.y + 44}
-                        fill="#4ADE80"
+                        fill="#3F6212"
                         fontSize="12"
                         fontWeight="500"
                         fontFamily="JetBrains Mono, monospace"
@@ -640,12 +602,12 @@ export function PaymentFlowView({
             </div>
 
             {settledPeople.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 border-t border-[#27272A] pt-4 text-xs text-[#71717A]">
+              <div className="flex flex-wrap items-center gap-2 border-t border-[#E2E5DC] pt-4 text-xs text-[#5B5E56]">
                 <span>Already settled:</span>
                 {settledPeople.map((person) => (
                   <span
                     key={person.name}
-                    className="rounded-md border border-[#27272A] bg-[#0E0E10] px-2 py-0.5 text-[#A1A1AA]"
+                    className="rounded-md border border-[#E2E5DC] bg-white px-2 py-0.5 text-[#232921]"
                   >
                     {person.name}
                   </span>
@@ -654,19 +616,19 @@ export function PaymentFlowView({
             )}
           </article>
 
-          {/* Interactive Payout Checklist + Efficiency Breakdown */}
-          <div className="lg:col-span-4 flex flex-col gap-6">
-            <article className="rounded-[10px] border border-[#27272A] bg-[#111113] p-5 flex flex-col gap-4">
-              <header className="flex items-center justify-between border-b border-[#27272A] pb-3">
-                <h2 className="text-base font-medium tracking-[-0.01em] text-[#FAFAFA]">
+          {/* Right Column: Dark Olive Settlement Checklist + Transfer Efficiency */}
+          <div className="lg:col-span-4 flex flex-col gap-5">
+            <article className="flex flex-col gap-4 rounded-2xl bg-[#2C3426] p-5 text-[#F1F3ED]">
+              <header className="flex items-center justify-between border-b border-white/15 pb-3">
+                <h2 className="text-base font-medium tracking-tight text-[#EBF4D5]">
                   Settlement Checklist
                 </h2>
-                <span className="font-mono text-xs text-[#71717A] tabular-nums">
+                <span className="font-mono text-xs text-[#D8DDD0] tabular-nums">
                   {settledCount}/{summary.transfers.length}
                 </span>
               </header>
 
-              <ul className="divide-y divide-[#27272A]">
+              <ul className="flex flex-col gap-2">
                 {summary.transfers.map((transfer) => {
                   const key = getTransferKey(transfer);
                   const isSettled = settledTransferKeys.has(key);
@@ -677,54 +639,38 @@ export function PaymentFlowView({
                       key={key}
                       onMouseEnter={() => setHoveredKey(key)}
                       onMouseLeave={() => setHoveredKey(null)}
-                      className={`py-3 flex items-center justify-between gap-3 transition-opacity duration-150 ${
-                        hoveredKey && !isHovered ? 'opacity-45' : 'opacity-100'
+                      className={`flex items-center justify-between gap-3 rounded-lg bg-white/10 px-3 py-2.5 transition-opacity duration-150 ${
+                        hoveredKey && !isHovered ? 'opacity-50' : 'opacity-100'
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => onToggleTransferSettled(key)}
                         aria-pressed={isSettled}
-                        className="group flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3F3F46] rounded-md cursor-pointer"
+                        className="group flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
                       >
                         <span
-                          className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors duration-150 ${
+                          className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
                             isSettled
-                              ? 'border-[#4ADE80] bg-[#4ADE80] text-[#09090B]'
-                              : 'border-[#3F3F46] bg-[#09090B] text-transparent group-hover:border-[#A1A1AA]'
+                              ? 'border-[#EBF4D5] bg-[#EBF4D5] text-[#2C3426]'
+                              : 'border-white/40 bg-transparent text-transparent group-hover:border-[#EBF4D5]'
                           }`}
                         >
                           <Check className="h-2.5 w-2.5" strokeWidth={2.75} aria-hidden="true" />
                         </span>
 
-                        <div className="min-w-0 flex items-center gap-1.5 text-sm">
-                          <span
-                            className={`truncate font-medium ${
-                              isSettled ? 'line-through text-[#71717A]' : 'text-[#FAFAFA]'
-                            }`}
-                          >
+                        <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
+                          <span className={`truncate font-medium ${isSettled ? 'line-through text-[#D8DDD0]/60' : 'text-[#F1F3ED]'}`}>
                             {transfer.from}
                           </span>
-                          <ArrowRight
-                            className="h-3.5 w-3.5 shrink-0 text-[#71717A]"
-                            strokeWidth={1.5}
-                            aria-hidden="true"
-                          />
-                          <span
-                            className={`truncate font-medium ${
-                              isSettled ? 'line-through text-[#71717A]' : 'text-[#FAFAFA]'
-                            }`}
-                          >
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D8DDD0]" strokeWidth={1.6} aria-hidden="true" />
+                          <span className={`truncate font-medium ${isSettled ? 'line-through text-[#D8DDD0]/60' : 'text-[#F1F3ED]'}`}>
                             {transfer.to}
                           </span>
                         </div>
                       </button>
 
-                      <span
-                        className={`shrink-0 font-mono text-sm font-medium tabular-nums ${
-                          isSettled ? 'text-[#4ADE80]' : 'text-[#FAFAFA]'
-                        }`}
-                      >
+                      <span className={`shrink-0 font-mono text-[13px] font-medium tabular-nums ${isSettled ? 'text-[#EBF4D5]' : 'text-[#FFB4A2]'}`}>
                         {formatCents(transfer.amountCents)}
                       </span>
                     </li>
@@ -733,23 +679,18 @@ export function PaymentFlowView({
               </ul>
             </article>
 
-            {/* Direct vs Simplified Transfer Efficiency */}
-            <article className="rounded-[10px] border border-[#27272A] bg-[#111113] p-5 flex flex-col gap-4">
-              <h3 className="text-sm font-medium text-[#FAFAFA]">
-                Transfer Efficiency
-              </h3>
+            <article className="flex flex-col gap-4 rounded-2xl border border-[#E2E5DC] bg-[#FAF9F5] p-5">
+              <h3 className="text-sm font-medium text-[#151615]">Transfer Efficiency</h3>
 
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#A1A1AA]">Direct pairwise edges</span>
-                    <span className="font-mono text-[#A1A1AA] tabular-nums">
-                      {naiveEdgeCount}
-                    </span>
+                    <span className="text-[#5B5E56]">Direct pairwise edges</span>
+                    <span className="font-mono text-[#5B5E56] tabular-nums">{naiveEdgeCount}</span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-sm bg-[#27272A]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E5DC]">
                     <motion.div
-                      className="h-full origin-left rounded-sm bg-[#52525B]"
+                      className="h-full origin-left rounded-full bg-[#9BA892]"
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: 1 }}
                       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
@@ -759,20 +700,17 @@ export function PaymentFlowView({
 
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#FAFAFA]">SplitLedger simplified</span>
-                    <span className="font-mono text-[#FAFAFA] tabular-nums">
+                    <span className="font-medium text-[#151615]">SplitLedger simplified</span>
+                    <span className="font-mono font-medium text-[#151615] tabular-nums">
                       {summary.transfers.length}
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-sm bg-[#27272A]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E5DC]">
                     <motion.div
-                      className="h-full origin-left rounded-sm bg-[#FAFAFA]"
+                      className="h-full origin-left rounded-full bg-[#2C3426]"
                       initial={{ scaleX: 0 }}
                       animate={{
-                        scaleX:
-                          naiveEdgeCount > 0
-                            ? summary.transfers.length / naiveEdgeCount
-                            : 0,
+                        scaleX: naiveEdgeCount > 0 ? summary.transfers.length / naiveEdgeCount : 0,
                       }}
                       transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
                     />

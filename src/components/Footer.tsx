@@ -1,22 +1,11 @@
-import { SplitLedgerLogo } from './SplitLedgerLogo';
-
 export function Footer() {
   return (
-    <footer className="relative z-10 border-t border-[#27272A] bg-[#09090B]/95 backdrop-blur-[2px]">
-      <div className="mx-auto flex max-w-[1160px] flex-col sm:flex-row items-center justify-between gap-4 px-5 sm:px-6 py-6">
-        <div className="flex items-center gap-2.5">
-          <SplitLedgerLogo className="h-4 w-4 shrink-0" />
-          <span className="text-sm font-medium tracking-[-0.02em] text-[#FAFAFA]">
-            SplitLedger
-          </span>
-          <span className="hidden sm:inline text-sm text-[#71717A]">
-            Fair splits. Zero friction.
-          </span>
-        </div>
-
-        <span className="text-xs font-normal text-[#71717A]">
-          © 2026 SplitLedger
+    <footer className="border-t border-[#EFECE6] bg-white px-4 sm:px-8 lg:px-10 py-5">
+      <div className="mx-auto flex max-w-[1180px] flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#5B5E56]">
+        <span className="text-[15px] font-semibold tracking-tighter text-[#232921]">
+          splitledger
         </span>
+        <span>Fair splits. Zero friction.</span>
       </div>
     </footer>
   );

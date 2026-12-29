@@ -3,8 +3,7 @@ interface SplitLedgerLogoProps {
 }
 
 /**
- * Custom monochrome brand mark: two offset geometric bars symbolizing a balanced split ledger.
- * Pure solid vector fills on a 24x24 optical grid for razor-sharp rendering down to 16px.
+ * Custom two-bar split ledger brand mark styled in the warm editorial olive & coral palette.
  */
 export function SplitLedgerLogo({ className = 'w-5 h-5' }: SplitLedgerLogoProps) {
   return (
@@ -14,8 +13,8 @@ export function SplitLedgerLogo({ className = 'w-5 h-5' }: SplitLedgerLogoProps)
       aria-hidden="true"
       className={className}
     >
-      <rect x="2" y="5.5" width="13.5" height="4.25" rx="1.25" fill="#FAFAFA" />
-      <rect x="8.5" y="14.25" width="13.5" height="4.25" rx="1.25" fill="#FAFAFA" />
+      <rect x="2" y="5.5" width="13.5" height="4.25" rx="1.25" fill="#2C3426" />
+      <rect x="8.5" y="14.25" width="13.5" height="4.25" rx="1.25" fill="#FE8A70" />
     </svg>
   );
 }

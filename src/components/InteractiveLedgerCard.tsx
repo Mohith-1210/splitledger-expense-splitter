@@ -5,22 +5,23 @@ import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } fro
 interface InteractiveLedgerCardProps {
   children: ReactNode;
   className?: string;
-  /** Entrance reveal mode: 'inView' for below-the-fold scroll cards, 'mount' for switched-screen cards. */
+  surfaceClassName?: string;
   reveal?: 'inView' | 'mount';
   delay?: number;
   tiltStrength?: number;
 }
 
 /**
- * Institutional obsidian card with GPU-accelerated entrance reveal, subtle pointer-driven
- * 3D tilt (desktop hover only), and a delicate hairline border sheen — zero neon glow.
+ * Warm editorial card with GPU-accelerated entrance reveal, subtle pointer-driven
+ * 3D tilt (desktop hover only), and a delicate olive/coral top-edge sheen.
  */
 export function InteractiveLedgerCard({
   children,
   className = '',
+  surfaceClassName = 'bg-[#FAF9F5]',
   reveal = 'inView',
   delay = 0,
-  tiltStrength = 1.8,
+  tiltStrength = 1.6,
 }: InteractiveLedgerCardProps) {
   const cardRef = useRef<HTMLElement | null>(null);
   const prefersReduced = useReducedMotion() ?? false;
@@ -76,7 +77,7 @@ export function InteractiveLedgerCard({
     <motion.article
       ref={cardRef}
       {...revealProps}
-      transition={{ duration: 0.42, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
       onMouseEnter={() => {
         if (canHover && !prefersReduced) setIsHovered(true);
       }}
@@ -87,19 +88,18 @@ export function InteractiveLedgerCard({
         rotateY: canHover && !prefersReduced ? rotateY : 0,
         transformPerspective: 1000,
       }}
-      className={`group/card relative overflow-hidden rounded-[10px] border bg-[#111113] transition-colors duration-200 ${
-        isHovered ? 'border-[#3F3F46]' : 'border-[#27272A]'
+      className={`group/card relative overflow-hidden rounded-2xl border transition-colors duration-200 ${surfaceClassName} ${
+        isHovered ? 'border-[#C8CFC0]' : 'border-[#E2E5DC]'
       } ${className}`}
     >
-      {/* Subtle monochrome top-edge hairline sheen gliding horizontally with the pointer */}
       <motion.span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px transition-opacity duration-300"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] transition-opacity duration-300"
         style={{
           x: sheenOffsetX,
-          opacity: isHovered ? 0.65 : 0,
+          opacity: isHovered ? 0.6 : 0,
           background:
-            'linear-gradient(90deg, rgba(250,250,250,0) 0%, rgba(250,250,250,0.45) 45%, rgba(16,185,129,0.35) 55%, rgba(250,250,250,0) 100%)',
+            'linear-gradient(90deg, rgba(95,122,82,0) 0%, rgba(95,122,82,0.45) 45%, rgba(254,138,112,0.5) 55%, rgba(254,138,112,0) 100%)',
         }}
       />
       {children}
