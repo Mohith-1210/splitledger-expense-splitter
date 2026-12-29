@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { AmbientScrollParallax } from './components/AmbientScrollParallax';
 import { Footer } from './components/Footer';
 import { GroupAnalyticsView } from './components/GroupAnalyticsView';
 import { HeroScrollStage } from './components/HeroScrollStage';
@@ -138,7 +139,9 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-[#09090B] text-[#FAFAFA] overflow-x-clip">
+      <div className="relative min-h-screen flex flex-col bg-[#09090B] text-[#FAFAFA] overflow-x-clip">
+        <AmbientScrollParallax />
+
         <Navbar
           activeScreen={activeScreen}
           onSelectScreen={handleSelectScreen}
@@ -146,7 +149,7 @@ export function App() {
           onStartSplitting={handleStartSplitting}
         />
 
-        <main className="flex-1">
+        <main className="relative z-10 flex-1">
           <AnimatePresence
             mode="wait"
             custom={direction}

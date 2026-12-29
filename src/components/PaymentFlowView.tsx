@@ -7,6 +7,7 @@ import {
   formatSignedCents,
 } from '../lib/settlement';
 import type { Expense, LedgerSummary, SettlementTransfer } from '../types/ledger';
+import { InteractiveLedgerCard } from './InteractiveLedgerCard';
 
 interface PaymentFlowViewProps {
   participants: string[];
@@ -285,7 +286,7 @@ export function PaymentFlowView({
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-[10px] border border-[#27272A] bg-[#111113] p-5 flex flex-col gap-1.5">
+        <InteractiveLedgerCard reveal="mount" delay={0.02} tiltStrength={2} className="p-5 flex flex-col gap-1.5">
           <span className="text-xs font-medium text-[#A1A1AA]">Total to Settle</span>
           <span className="font-mono text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#FAFAFA] tabular-nums">
             {formatCents(totalToSettleCents)}
@@ -293,9 +294,9 @@ export function PaymentFlowView({
           <span className="text-xs text-[#71717A]">
             {formatCents(totalToSettleCents - settledAmountCents)} remaining
           </span>
-        </div>
+        </InteractiveLedgerCard>
 
-        <div className="rounded-[10px] border border-[#27272A] bg-[#111113] p-5 flex flex-col gap-1.5">
+        <InteractiveLedgerCard reveal="mount" delay={0.07} tiltStrength={2} className="p-5 flex flex-col gap-1.5">
           <span className="text-xs font-medium text-[#A1A1AA]">Transfers Required</span>
           <span className="font-mono text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#FAFAFA] tabular-nums">
             {summary.transfers.length}
@@ -307,9 +308,9 @@ export function PaymentFlowView({
                 ? 'Zero payouts needed'
                 : 'Already minimal'}
           </span>
-        </div>
+        </InteractiveLedgerCard>
 
-        <div className="rounded-[10px] border border-[#27272A] bg-[#111113] p-5 flex flex-col gap-2">
+        <InteractiveLedgerCard reveal="mount" delay={0.12} tiltStrength={2} className="p-5 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[#A1A1AA]">Settlement Progress</span>
             <span className="font-mono text-xs text-[#A1A1AA] tabular-nums">
@@ -327,7 +328,7 @@ export function PaymentFlowView({
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             />
           </div>
-        </div>
+        </InteractiveLedgerCard>
       </div>
 
       {/* Empty State */}

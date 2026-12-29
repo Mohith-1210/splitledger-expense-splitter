@@ -408,7 +408,7 @@ export function HeroScrollStage() {
       id="top"
       ref={containerRef}
       aria-label="SplitLedger scroll showcase"
-      className="relative h-[450vh] w-full"
+      className="relative z-20 h-[450vh] w-full"
       style={{ backgroundColor: FRAME_BG_HEX }}
     >
       <div

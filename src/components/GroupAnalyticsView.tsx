@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { BarChart3 } from 'lucide-react';
 import { formatCents, formatSignedCents } from '../lib/settlement';
 import type { Expense, LedgerSummary } from '../types/ledger';
+import { InteractiveLedgerCard } from './InteractiveLedgerCard';
 
 interface GroupAnalyticsViewProps {
   participants: string[];
@@ -172,7 +173,7 @@ export function GroupAnalyticsView({
         <>
           {/* 4-Card KPI Summary Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-[10px] border border-[#27272A] bg-[#111113] p-5 flex flex-col gap-1.5">
+            <InteractiveLedgerCard reveal="mount" delay={0.02} tiltStrength={2} className="p-5 flex flex-col gap-1.5">
               <span className="text-xs font-medium text-[#A1A1AA]">Total Group Spend</span>
               <span className="font-mono text-2xl font-medium tracking-[-0.02em] text-[#FAFAFA] tabular-nums">
                 {formatCents(summary.totalSpendCents)}
@@ -180,9 +181,9 @@ export function GroupAnalyticsView({
               <span className="text-xs text-[#71717A]">
                 {expenses.length} {expenses.length === 1 ? 'entry' : 'entries'}
               </span>
-            </div>
+            </InteractiveLedgerCard>
 
-            <div className="rounded-[10px] border border-[#27272A] bg-[#111113] p-5 flex flex-col gap-1.5">
+            <InteractiveLedgerCard reveal="mount" delay={0.06} tiltStrength={2} className="p-5 flex flex-col gap-1.5">
               <span className="text-xs font-medium text-[#A1A1AA]">Per-Person Average</span>
               <span className="font-mono text-2xl font-medium tracking-[-0.02em] text-[#FAFAFA] tabular-nums">
                 {formatCents(summary.perPersonAverageCents)}
@@ -190,9 +191,9 @@ export function GroupAnalyticsView({
               <span className="text-xs text-[#71717A]">
                 Across {participants.length} {participants.length === 1 ? 'person' : 'people'}
               </span>
-            </div>
+            </InteractiveLedgerCard>
 
-            <div className="rounded-[10px] border border-[#27272A] bg-[#111113] p-5 flex flex-col gap-1.5 min-w-0">
+            <InteractiveLedgerCard reveal="mount" delay={0.1} tiltStrength={2} className="p-5 flex flex-col gap-1.5 min-w-0">
               <span className="text-xs font-medium text-[#A1A1AA]">Largest Expense</span>
               <span className="font-mono text-2xl font-medium tracking-[-0.02em] text-[#FAFAFA] tabular-nums">
                 {largestExpense ? formatCents(largestExpense.amountCents) : '$0.00'}
@@ -200,9 +201,9 @@ export function GroupAnalyticsView({
               <span className="truncate text-xs text-[#71717A]">
                 {largestExpense?.description ?? '—'}
               </span>
-            </div>
+            </InteractiveLedgerCard>
 
-            <div className="rounded-[10px] border border-[#27272A] bg-[#111113] p-5 flex flex-col gap-1.5 min-w-0">
+            <InteractiveLedgerCard reveal="mount" delay={0.14} tiltStrength={2} className="p-5 flex flex-col gap-1.5 min-w-0">
               <span className="text-xs font-medium text-[#A1A1AA]">Top Contributor</span>
               <span className="truncate text-2xl leading-[1.2] font-medium tracking-[-0.02em] text-[#FAFAFA]">
                 {topContributor?.name ?? '—'}
@@ -210,7 +211,7 @@ export function GroupAnalyticsView({
               <span className="font-mono text-xs text-[#71717A] tabular-nums">
                 {topContributor ? `${formatCents(topContributor.paidCents)} paid` : '$0.00 paid'}
               </span>
-            </div>
+            </InteractiveLedgerCard>
           </div>
 
           {/* Main Chart Row: Paired Paid vs Share Bars (7 cols) + Contribution Donut (5 cols) */}

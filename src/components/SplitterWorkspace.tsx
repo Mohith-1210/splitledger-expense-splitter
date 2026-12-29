@@ -17,6 +17,7 @@ import {
   formatCents,
   formatSignedCents,
 } from '../lib/settlement';
+import { InteractiveLedgerCard } from './InteractiveLedgerCard';
 
 interface SplitterWorkspaceProps {
   ledger: ReturnType<typeof useSplitLedger>;
@@ -50,6 +51,10 @@ export function SplitterWorkspace({ ledger, focusTrigger }: SplitterWorkspacePro
   const [expenseError, setExpenseError] = useState<string | null>(null);
 
   const [copied, setCopied] = useState(false);
+  const [coinDrops, setCoinDrops] = useState<Array<{ id: number; amount: string }>>([]);
+  const [metricPulseKey, setMetricPulseKey] = useState(0);
+  const coinDropSeqRef = useRef(0);
+  const coinCleanupTimersRef = useRef<number[]>([]);
 
   // Focus participant input when clicking "Start Splitting" in the header.
   useEffect(() => {
@@ -60,10 +65,12 @@ export function SplitterWorkspace({ ledger, focusTrigger }: SplitterWorkspacePro
     return () => window.clearTimeout(timer);
   }, [focusTrigger]);
 
-  // Cleanup clipboard confirmation timeout on unmount.
+  // Cleanup clipboard & coin-drop timeouts on unmount.
   useEffect(() => {
+    const timers = coinCleanupTimersRef.current;
     return () => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      timers.forEach((id) => window.clearTimeout(id));
     };
   }, []);
 
@@ -134,11 +141,22 @@ export function SplitterWorkspace({ ledger, focusTrigger }: SplitterWorkspacePro
       return;
     }
 
+    const addedAmountLabel = `+$${Number(rawAmount).toFixed(2)}`;
     setExpenseError(null);
     setPersonError(null);
     setDescription('');
     setRawAmount('');
     setSelectedSplit([...participants]);
+
+    // Trigger subtle coin-drop micro-animation & total metric pulse.
+    coinDropSeqRef.current += 1;
+    const dropId = coinDropSeqRef.current;
+    setCoinDrops((prev) => [...prev.slice(-2), { id: dropId, amount: addedAmountLabel }]);
+    setMetricPulseKey((prev) => prev + 1);
+    const cleanupTimer = window.setTimeout(() => {
+      setCoinDrops((prev) => prev.filter((item) => item.id !== dropId));
+    }, 950);
+    coinCleanupTimersRef.current.push(cleanupTimer);
   };
 
   const handleResetDemo = () => {
@@ -205,18 +223,28 @@ export function SplitterWorkspace({ ledger, focusTrigger }: SplitterWorkspacePro
       id="splitter"
       className="relative z-10 mx-auto max-w-[1160px] scroll-mt-14 px-5 sm:px-6 py-14 sm:py-16"
     >
-      <div className="mb-8 flex flex-col gap-2">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 'some' }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="mb-8 flex flex-col gap-2"
+      >
         <h2 className="text-[28px] sm:text-[32px] leading-[1.18] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
           Live Expense Splitter
         </h2>
         <p className="max-w-xl text-sm font-normal text-[#A1A1AA]">
           Add participants, log shared bills, and settle every balance in the fewest transfers.
         </p>
-      </div>
+      </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Card: Group & Expenses */}
-        <article className="lg:col-span-6 rounded-[10px] border border-[#27272A] bg-[#111113] p-5 sm:p-6 flex flex-col gap-6">
+        <InteractiveLedgerCard
+          delay={0.04}
+          tiltStrength={1.2}
+          className="lg:col-span-6 p-5 sm:p-6 flex flex-col gap-6"
+        >
           <header className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-[#27272A] pb-4">
             <div className="min-w-0 flex flex-col gap-1">
               <h3 className="text-lg font-medium tracking-[-0.02em] text-[#FAFAFA]">
@@ -486,13 +514,39 @@ export function SplitterWorkspace({ ledger, focusTrigger }: SplitterWorkspacePro
             )}
 
             <div className="flex items-center justify-end pt-1">
-              <button
-                type="submit"
-                disabled={participants.length === 0}
-                className="inline-flex w-full sm:w-auto items-center justify-center rounded-md bg-[#FAFAFA] px-4 py-2 text-sm font-medium text-[#09090B] transition-colors duration-150 hover:bg-[#E4E4E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA]/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Add Expense
-              </button>
+              <div className="relative w-full sm:w-auto">
+                <AnimatePresence>
+                  {coinDrops.map((drop) => (
+                    <motion.span
+                      key={drop.id}
+                      aria-hidden="true"
+                      initial={{ opacity: 0, y: -32, scale: 0.72, rotate: -14 }}
+                      animate={{
+                        opacity: [0, 1, 1, 0],
+                        y: [-32, -8, -4, -18],
+                        scale: [0.72, 1.04, 0.98, 0.88],
+                        rotate: [-14, 6, 0, 8],
+                      }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                      className="pointer-events-none absolute -top-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 rounded-full border border-[#10B981]/50 bg-[#0E0E10] px-2 py-0.5 font-mono text-[11px] font-medium text-[#4ADE80] tabular-nums whitespace-nowrap"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                      {drop.amount}
+                    </motion.span>
+                  ))}
+                </AnimatePresence>
+
+                <motion.button
+                  type="submit"
+                  disabled={participants.length === 0}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.12 }}
+                  className="inline-flex w-full sm:w-auto items-center justify-center rounded-md bg-[#FAFAFA] px-4 py-2 text-sm font-medium text-[#09090B] transition-colors duration-150 hover:bg-[#E4E4E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FAFAFA]/40 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Add Expense
+                </motion.button>
+              </div>
             </div>
           </form>
 
@@ -566,10 +620,14 @@ export function SplitterWorkspace({ ledger, focusTrigger }: SplitterWorkspacePro
               </ul>
             )}
           </div>
-        </article>
+        </InteractiveLedgerCard>
 
         {/* Right Card: Who Owes Whom */}
-        <article className="lg:col-span-6 rounded-[10px] border border-[#27272A] bg-[#111113] p-5 sm:p-6 flex flex-col gap-6">
+        <InteractiveLedgerCard
+          delay={0.1}
+          tiltStrength={1.2}
+          className="lg:col-span-6 p-5 sm:p-6 flex flex-col gap-6"
+        >
           <header className="flex flex-col gap-1 border-b border-[#27272A] pb-4">
             <h3 className="text-lg font-medium tracking-[-0.02em] text-[#FAFAFA]">
               Who Owes Whom
@@ -585,12 +643,16 @@ export function SplitterWorkspace({ ledger, focusTrigger }: SplitterWorkspacePro
               <span className="text-xs font-medium text-[#A1A1AA]">
                 Total Group Spend
               </span>
-              <span
+              <motion.span
+                key={metricPulseKey}
                 data-testid="metric-total-spend"
-                className="font-mono text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#FAFAFA] tabular-nums"
+                initial={metricPulseKey > 0 ? { scale: 1.05, color: '#4ADE80' } : false}
+                animate={{ scale: 1, color: '#FAFAFA' }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                className="origin-left font-mono text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#FAFAFA] tabular-nums"
               >
                 {formatCents(summary.totalSpendCents)}
-              </span>
+              </motion.span>
             </div>
 
             <div className="rounded-lg border border-[#27272A] bg-[#0E0E10] p-4 flex flex-col gap-1.5">
@@ -728,7 +790,7 @@ export function SplitterWorkspace({ ledger, focusTrigger }: SplitterWorkspacePro
               </ul>
             )}
           </div>
-        </article>
+        </InteractiveLedgerCard>
       </div>
     </section>
   );

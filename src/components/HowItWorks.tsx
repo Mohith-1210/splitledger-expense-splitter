@@ -1,5 +1,7 @@
+import { motion } from 'framer-motion';
 import { ArrowLeftRight, Receipt, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { InteractiveLedgerCard } from './InteractiveLedgerCard';
 
 interface StepItem {
   icon: LucideIcon;
@@ -35,19 +37,27 @@ export function HowItWorks() {
       className="scroll-mt-14 border-t border-[#27272A]"
     >
       <div className="mx-auto max-w-[1160px] px-5 sm:px-6 py-14 sm:py-16">
-        <div className="mb-8 flex flex-col gap-2">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="mb-8 flex flex-col gap-2"
+        >
           <h2 className="text-xl font-medium tracking-[-0.02em] text-[#FAFAFA]">
             How It Works
           </h2>
-        </div>
+        </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {STEPS.map((step) => {
+          {STEPS.map((step, idx) => {
             const Icon = step.icon;
             return (
-              <article
+              <InteractiveLedgerCard
                 key={step.title}
-                className="flex flex-col gap-4 rounded-[10px] border border-[#27272A] bg-[#111113] p-6"
+                delay={idx * 0.07}
+                tiltStrength={2.2}
+                className="flex flex-col gap-4 p-6"
               >
                 <Icon
                   className="h-5 w-5 text-[#A1A1AA]"
@@ -62,7 +72,7 @@ export function HowItWorks() {
                     {step.description}
                   </p>
                 </div>
-              </article>
+              </InteractiveLedgerCard>
             );
           })}
         </div>
