@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
-// Dynamically discover all frames inside `frames/` and exclude the 12 leftover dark tail frames (229–240)
-// from the previous sequence so the warm linen/coral/olive animation plays cleanly end-to-end.
+// Dynamically discover all warm linen/coral/olive frames (001–228), excluding leftover dark tail frames (229–240).
 const frameModules = import.meta.glob(
   [
     '../../frames/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}',
@@ -30,71 +29,93 @@ const FRAME_URLS: string[] = Object.entries(frameModules)
   .sort(([pathA], [pathB]) => pathA.localeCompare(pathB, undefined, { numeric: true }))
   .map(([, url]) => url);
 
-// Exact measured warm linen corner color sampled from frames/ezgif-frame-001..228.jpg.
+// Exact warm linen edge color sampled from frames/ezgif-frame-001..228.jpg.
 const FRAME_BG_HEX = '#C6BEAB';
 const PRELOAD_CONCURRENCY = 8;
 
-interface ScrollBeat {
+interface SideBeat {
   id: string;
-  eyebrow?: string;
+  side: 'left' | 'right';
+  eyebrow: string;
   lead: string;
   accent: string;
-  sub?: string;
+  body: string;
   fadeInStart: number;
   fullStart: number;
   fullEnd: number;
   fadeOutEnd: number;
-  isHero?: boolean;
   showCta?: boolean;
 }
 
-const SCROLL_BEATS: ScrollBeat[] = [
+const SIDE_BEATS: SideBeat[] = [
   {
-    id: 'beat-hero',
-    lead: 'SplitLedger',
-    accent: 'Fair splits. Zero friction.',
-    fadeInStart: 0,
-    fullStart: 0,
-    fullEnd: 0.14,
-    fadeOutEnd: 0.24,
-    isHero: true,
+    id: 'beat-fair-splits',
+    side: 'left',
+    eyebrow: 'SplitLedger',
+    lead: 'Fair splits.',
+    accent: 'Zero friction.',
+    body: 'One shared ledger for group trips, dinners, and everyday bills.',
+    fadeInStart: 0.21,
+    fullStart: 0.27,
+    fullEnd: 0.36,
+    fadeOutEnd: 0.41,
   },
   {
-    id: 'beat-clarity',
-    eyebrow: 'Shared clarity',
-    lead: 'Every bill logged once.',
-    accent: 'Every share balanced automatically.',
-    fadeInStart: 0.25,
-    fullStart: 0.31,
-    fullEnd: 0.43,
-    fadeOutEnd: 0.5,
-  },
-  {
-    id: 'beat-precision',
-    eyebrow: 'Exact precision',
-    lead: 'Zero rounding drift.',
-    accent: 'Calculated to the exact cent.',
-    fadeInStart: 0.52,
-    fullStart: 0.58,
-    fullEnd: 0.7,
-    fadeOutEnd: 0.76,
-  },
-  {
-    id: 'beat-settle',
+    id: 'beat-fewer-transfers',
+    side: 'right',
     eyebrow: 'Fewer transfers',
     lead: 'Less back-and-forth.',
     accent: 'One clear plan to settle up.',
-    fadeInStart: 0.78,
-    fullStart: 0.84,
-    fullEnd: 0.94,
-    fadeOutEnd: 1.02,
+    body: 'Overlapping IOUs collapse into the minimum list of payouts automatically.',
+    fadeInStart: 0.42,
+    fullStart: 0.48,
+    fullEnd: 0.56,
+    fadeOutEnd: 0.61,
+  },
+  {
+    id: 'beat-exact-precision',
+    side: 'left',
+    eyebrow: 'Exact precision',
+    lead: 'Zero rounding drift.',
+    accent: 'Calculated to the exact cent.',
+    body: 'Integer-cent arithmetic distributes remainders fairly so every balance nets to zero.',
+    fadeInStart: 0.62,
+    fullStart: 0.68,
+    fullEnd: 0.76,
+    fadeOutEnd: 0.81,
+  },
+  {
+    id: 'beat-shared-clarity',
+    side: 'right',
+    eyebrow: 'Shared clarity',
+    lead: 'Every bill logged once.',
+    accent: 'Every share balanced live.',
+    body: 'Inspect net balances, trace payout paths, and compare contributions across three views.',
+    fadeInStart: 0.82,
+    fullStart: 0.88,
+    fullEnd: 0.96,
+    fadeOutEnd: 1.04,
     showCta: true,
   },
 ];
 
+// Card horizontal shift stops (desktop viewport %) — always opposite the active side headline.
+const SHIFT_KEYFRAMES: Array<[number, number]> = [
+  [0, 0],
+  [0.19, 0],
+  [0.27, 19],
+  [0.36, 19],
+  [0.47, -19],
+  [0.56, -19],
+  [0.67, 19],
+  [0.76, 19],
+  [0.87, -19],
+  [1, -19],
+];
+
 type DecodedFrame = ImageBitmap | HTMLImageElement;
 
-// Module-level cache keeps decoded bitmaps pinned across tab switches (0ms instant return, zero eviction flicker).
+// Module-level cache keeps decoded bitmaps pinned across tab switches (0ms return, zero eviction flicker).
 const cachedFrames: Array<DecodedFrame | null> = new Array(FRAME_URLS.length).fill(null);
 let preloadStarted = false;
 let preloadLoadedCount = 0;
@@ -203,22 +224,36 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function computeBeatOpacity(progress: number, beat: ScrollBeat): { opacity: number; offsetY: number } {
-  if (beat.isHero) {
-    if (progress <= beat.fullEnd) return { opacity: 1, offsetY: 0 };
-    if (progress >= beat.fadeOutEnd) return { opacity: 0, offsetY: -22 };
-    const t = (progress - beat.fullEnd) / (beat.fadeOutEnd - beat.fullEnd);
-    return { opacity: 1 - t, offsetY: -22 * t };
-  }
+function smoothstep(t: number): number {
+  const x = clamp(t, 0, 1);
+  return x * x * (3 - 2 * x);
+}
 
-  if (progress <= beat.fadeInStart) return { opacity: 0, offsetY: 18 };
+function sampleShiftX(progress: number): number {
+  for (let i = 0; i < SHIFT_KEYFRAMES.length - 1; i++) {
+    const [p0, v0] = SHIFT_KEYFRAMES[i];
+    const [p1, v1] = SHIFT_KEYFRAMES[i + 1];
+    if (progress <= p1) {
+      const span = p1 - p0;
+      const t = span > 0 ? smoothstep((progress - p0) / span) : 0;
+      return v0 + (v1 - v0) * t;
+    }
+  }
+  return SHIFT_KEYFRAMES[SHIFT_KEYFRAMES.length - 1][1];
+}
+
+function computeSideBeatState(
+  progress: number,
+  beat: SideBeat
+): { opacity: number; offsetY: number } {
+  if (progress <= beat.fadeInStart) return { opacity: 0, offsetY: 20 };
   if (progress < beat.fullStart) {
-    const t = (progress - beat.fadeInStart) / (beat.fullStart - beat.fadeInStart);
-    return { opacity: t, offsetY: (1 - t) * 18 };
+    const t = smoothstep((progress - beat.fadeInStart) / (beat.fullStart - beat.fadeInStart));
+    return { opacity: t, offsetY: (1 - t) * 20 };
   }
   if (progress <= beat.fullEnd) return { opacity: 1, offsetY: 0 };
   if (progress < beat.fadeOutEnd) {
-    const t = (progress - beat.fullEnd) / (beat.fadeOutEnd - beat.fullEnd);
+    const t = smoothstep((progress - beat.fullEnd) / (beat.fadeOutEnd - beat.fullEnd));
     return { opacity: 1 - t, offsetY: -18 * t };
   }
   return { opacity: 0, offsetY: -18 };
@@ -249,24 +284,24 @@ interface DrawGeometry {
   drawHeight: number;
 }
 
-function computeDrawGeometry(
+function computeScaledCardGeometry(
   iw: number,
   ih: number,
   cssWidth: number,
   cssHeight: number
 ): DrawGeometry {
-  // True full-bleed object-fit: cover preserving 100% original warm linen/coral/olive frame colors.
-  const scale = Math.max(cssWidth / iw, cssHeight / ih);
+  // Keep the translucent card & orbiting elements around 52–60% of the viewport with calm linen breathing room.
+  const isDesktop = cssWidth >= 1024;
+  const maxWidth = isDesktop ? Math.min(cssWidth * 0.5, 720) : cssWidth * 0.96;
+  const maxHeight = isDesktop ? cssHeight * 1.18 : cssHeight * 0.86;
+  const scale = Math.min(maxWidth / iw, maxHeight / ih);
+
   const drawWidth = iw * scale;
   const drawHeight = ih * scale;
-  const anchorY = cssWidth > cssHeight * 1.1 ? 0.455 : 0.49;
+  const dx = (cssWidth - drawWidth) * 0.5;
+  const dy = (cssHeight - drawHeight) * (isDesktop ? 0.45 : 0.43);
 
-  return {
-    dx: (cssWidth - drawWidth) * 0.5,
-    dy: (cssHeight - drawHeight) * anchorY,
-    drawWidth,
-    drawHeight,
-  };
+  return { dx, dy, drawWidth, drawHeight };
 }
 
 interface HeroScrollStageProps {
@@ -275,9 +310,11 @@ interface HeroScrollStageProps {
 
 export function HeroScrollStage({ onStartSplitting }: HeroScrollStageProps) {
   const containerRef = useRef<HTMLElement | null>(null);
+  const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const beatRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const wordmarkRef = useRef<HTMLDivElement | null>(null);
   const cueRef = useRef<HTMLDivElement | null>(null);
+  const beatRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   const [loadProgress, setLoadProgress] = useState(
     FRAME_URLS.length === 0 ? 1 : preloadLoadedCount / FRAME_URLS.length
@@ -286,8 +323,9 @@ export function HeroScrollStage({ onStartSplitting }: HeroScrollStageProps) {
 
   useEffect(() => {
     const container = containerRef.current;
+    const canvasWrap = canvasWrapRef.current;
     const canvas = canvasRef.current;
-    if (!container || !canvas) return;
+    if (!container || !canvasWrap || !canvas) return;
 
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
@@ -308,9 +346,9 @@ export function HeroScrollStage({ onStartSplitting }: HeroScrollStageProps) {
     let lastTimestamp = 0;
 
     const measureCanvas = () => {
-      const rect = canvas.getBoundingClientRect();
-      cssWidth = Math.max(1, rect.width);
-      cssHeight = Math.max(1, rect.height);
+      // Use untransformed layout dimensions so wrapper reveal scale(0.92) never skews geometry or breakpoints.
+      cssWidth = Math.max(1, canvas.clientWidth);
+      cssHeight = Math.max(1, canvas.clientHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const nextWidth = Math.round(cssWidth * dpr);
       const nextHeight = Math.round(cssHeight * dpr);
@@ -325,13 +363,17 @@ export function HeroScrollStage({ onStartSplitting }: HeroScrollStageProps) {
       ctx.imageSmoothingQuality = 'high';
       geometry = null;
       lastDrawKey = '';
+
+      // Rely on canvas-side edge feathering matched precisely to the drawn frame bounds (zero box seams, vivid coins).
+      canvasWrap.style.maskImage = 'none';
+      canvasWrap.style.webkitMaskImage = 'none';
     };
 
     const ensureGeometry = (frame: DecodedFrame): DrawGeometry => {
       const { iw, ih } = getFrameDimensions(frame);
       if (!geometry || cachedSourceDims.iw !== iw || cachedSourceDims.ih !== ih) {
         cachedSourceDims = { iw, ih };
-        geometry = computeDrawGeometry(iw, ih, cssWidth, cssHeight);
+        geometry = computeScaledCardGeometry(iw, ih, cssWidth, cssHeight);
       }
       return geometry;
     };
@@ -346,24 +388,46 @@ export function HeroScrollStage({ onStartSplitting }: HeroScrollStageProps) {
     };
 
     const renderFrame = (progress: number, isMoving: boolean, force = false) => {
-      // Update all scroll-synced editorial statements directly (zero React re-renders per frame).
-      SCROLL_BEATS.forEach((beat, idx) => {
+      const isDesktop = window.innerWidth >= 1024;
+
+      // 1. Opening full-screen "SplitLedger" wordmark (0.00 -> 0.19)
+      if (wordmarkRef.current) {
+        const exitT = smoothstep((progress - 0.06) / 0.12);
+        const wordmarkOpacity = 1 - exitT;
+        const wordmarkScale = 1 - exitT * 0.08;
+        wordmarkRef.current.style.opacity = wordmarkOpacity.toFixed(3);
+        wordmarkRef.current.style.transform = `translate3d(0, ${(-exitT * 24).toFixed(2)}px, 0) scale(${wordmarkScale.toFixed(3)})`;
+      }
+
+      // 2. Scroll cue fades quickly as user begins scrolling
+      if (cueRef.current) {
+        cueRef.current.style.opacity = clamp(1 - progress / 0.08, 0, 1).toFixed(3);
+      }
+
+      // 3. Scaled-down card canvas enters cleanly after opening wordmark and shifts opposite active text
+      const revealT = smoothstep((progress - 0.11) / 0.1);
+      const shiftXPercent = isDesktop ? sampleShiftX(progress) : 0;
+      const shiftYPercent = isDesktop ? 0 : revealT * 14;
+      const cardScale = 0.92 + revealT * 0.08;
+
+      canvasWrap.style.opacity = revealT.toFixed(3);
+      canvasWrap.style.transform = `translate3d(${shiftXPercent.toFixed(2)}%, ${shiftYPercent.toFixed(2)}%, 0) scale(${cardScale.toFixed(3)})`;
+
+      // 4. Alternating left / right side editorial headlines
+      SIDE_BEATS.forEach((beat, idx) => {
         const el = beatRefs.current[idx];
         if (!el) return;
-        const { opacity, offsetY } = computeBeatOpacity(progress, beat);
+        const { opacity, offsetY } = computeSideBeatState(progress, beat);
         el.style.opacity = opacity.toFixed(3);
         el.style.transform = `translate3d(0, ${offsetY.toFixed(2)}px, 0)`;
         el.style.pointerEvents = opacity > 0.25 && beat.showCta ? 'auto' : 'none';
       });
 
-      if (cueRef.current) {
-        const cueOpacity = clamp(1 - progress / 0.14, 0, 1);
-        cueRef.current.style.opacity = cueOpacity.toFixed(3);
-      }
-
       if (totalFrames === 0) return;
 
-      const exactFrame = clamp(progress * (totalFrames - 1), 0, totalFrames - 1);
+      // Map card frames smoothly across scroll progress 0.12 -> 0.96 so the card unfolds on entry.
+      const frameProgress = clamp((progress - 0.12) / 0.84, 0, 1);
+      const exactFrame = frameProgress * (totalFrames - 1);
       const baseIndex = findNearestLoadedIndex(Math.floor(exactFrame));
       if (baseIndex < 0) {
         ctx.fillStyle = FRAME_BG_HEX;
@@ -407,6 +471,52 @@ export function HeroScrollStage({ onStartSplitting }: HeroScrollStageProps) {
         ctx.globalAlpha = 1;
       } else {
         ctx.drawImage(primaryFrame, geom.dx, geom.dy, geom.drawWidth, geom.drawHeight);
+      }
+
+      // Feather strictly inside the drawn frame bounds into exact linen #C6BEAB so portrait frame borders vanish seamlessly.
+      const edgeX = geom.drawWidth * (isDesktop ? 0.14 : 0.08);
+      const edgeTop = Math.max(0, -geom.dy);
+      const drawY = Math.max(0, geom.dy);
+      const drawH = Math.min(cssHeight, geom.dy + geom.drawHeight) - drawY;
+
+      if (edgeX > 1 && drawH > 0) {
+        const leftGrad = ctx.createLinearGradient(geom.dx, 0, geom.dx + edgeX, 0);
+        leftGrad.addColorStop(0, 'rgba(198, 190, 171, 1)');
+        leftGrad.addColorStop(0.28, 'rgba(198, 190, 171, 0.72)');
+        leftGrad.addColorStop(0.62, 'rgba(198, 190, 171, 0.24)');
+        leftGrad.addColorStop(1, 'rgba(198, 190, 171, 0)');
+        ctx.fillStyle = leftGrad;
+        ctx.fillRect(geom.dx - 1, drawY, edgeX + 2, drawH);
+
+        const rightStart = geom.dx + geom.drawWidth;
+        const rightGrad = ctx.createLinearGradient(rightStart, 0, rightStart - edgeX, 0);
+        rightGrad.addColorStop(0, 'rgba(198, 190, 171, 1)');
+        rightGrad.addColorStop(0.28, 'rgba(198, 190, 171, 0.72)');
+        rightGrad.addColorStop(0.62, 'rgba(198, 190, 171, 0.24)');
+        rightGrad.addColorStop(1, 'rgba(198, 190, 171, 0)');
+        ctx.fillStyle = rightGrad;
+        ctx.fillRect(rightStart - edgeX - 1, drawY, edgeX + 2, drawH);
+      }
+
+      // Guard top/bottom borders on ultra-tall viewports where the frame sits fully inside the canvas height.
+      if (geom.dy > -1) {
+        const edgeY = geom.drawHeight * 0.1;
+        const topGrad = ctx.createLinearGradient(0, geom.dy, 0, geom.dy + edgeY);
+        topGrad.addColorStop(0, 'rgba(198, 190, 171, 1)');
+        topGrad.addColorStop(0.45, 'rgba(198, 190, 171, 0.42)');
+        topGrad.addColorStop(1, 'rgba(198, 190, 171, 0)');
+        ctx.fillStyle = topGrad;
+        ctx.fillRect(geom.dx - 1, geom.dy - 1, geom.drawWidth + 2, edgeY + 2);
+      }
+      const bottomEdge = geom.dy + geom.drawHeight;
+      if (bottomEdge < cssHeight + 1 && edgeTop >= 0) {
+        const edgeY = geom.drawHeight * 0.1;
+        const botGrad = ctx.createLinearGradient(0, bottomEdge, 0, bottomEdge - edgeY);
+        botGrad.addColorStop(0, 'rgba(198, 190, 171, 1)');
+        botGrad.addColorStop(0.45, 'rgba(198, 190, 171, 0.42)');
+        botGrad.addColorStop(1, 'rgba(198, 190, 171, 0)');
+        ctx.fillStyle = botGrad;
+        ctx.fillRect(geom.dx - 1, bottomEdge - edgeY - 1, geom.drawWidth + 2, edgeY + 2);
       }
     };
 
@@ -493,87 +603,98 @@ export function HeroScrollStage({ onStartSplitting }: HeroScrollStageProps) {
       id="top"
       ref={containerRef}
       aria-label="SplitLedger scroll showcase"
-      className="relative z-20 h-[460vh] w-full"
+      className="relative z-20 h-[560vh] w-full"
       style={{ backgroundColor: FRAME_BG_HEX }}
     >
       <div
         className="sticky top-[106px] md:top-14 h-[calc(100vh-106px)] md:h-[calc(100vh-3.5rem)] w-full overflow-hidden"
         style={{ backgroundColor: FRAME_BG_HEX }}
       >
-        {/* Pure untouched warm linen / coral / olive frame sequence canvas */}
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        {/* Scaled-down 3D Card Canvas with responsive soft radial mask matching the studio lighting */}
+        <div
+          ref={canvasWrapRef}
+          style={{ opacity: 0 }}
+          className="absolute inset-0 z-0 will-change-[transform,opacity]"
+        >
+          <canvas ref={canvasRef} className="block h-full w-full" />
+        </div>
 
-        {/* Clean vertical bottom fade blending seamlessly into the white editorial shell */}
+        {/* Clean vertical bottom fade blending into the #FFFFFF editorial shell below (behind text!) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[16vh]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[10vh]"
           style={{
             background:
-              'linear-gradient(to bottom, rgba(198, 190, 171, 0) 0%, rgba(255, 255, 255, 0.72) 64%, #FFFFFF 100%)',
+              'linear-gradient(to bottom, rgba(198, 190, 171, 0) 0%, rgba(255, 255, 255, 0.72) 68%, #FFFFFF 100%)',
           }}
         />
 
-        {/* Scroll-Synced Professional Editorial Statements */}
-        {SCROLL_BEATS.map((beat, idx) => (
-          <div
-            key={beat.id}
-            ref={(el) => {
-              beatRefs.current[idx] = el;
-            }}
-            style={{ opacity: beat.isHero ? 1 : 0 }}
-            className={`pointer-events-none absolute inset-x-0 flex flex-col items-center px-4 text-center will-change-[opacity,transform] ${
-              beat.isHero ? 'top-10 sm:top-14' : 'top-4 sm:top-6'
-            }`}
-          >
-            {beat.isHero ? (
-              <>
-                <h1 className="text-[46px] sm:text-[64px] leading-[1.02] font-semibold tracking-tighter text-[#151615]">
-                  {beat.lead}
-                </h1>
-                <p className="mt-2 font-serif text-[26px] sm:text-[34px] italic font-normal leading-tight text-[#2C3426]">
-                  {beat.accent}
-                </p>
-              </>
-            ) : (
-              <div className="inline-flex max-w-xl flex-col items-center rounded-2xl border border-[#2C3426]/10 bg-[#FAF9F5]/84 px-5 py-3 sm:px-7 sm:py-4 shadow-[0_6px_24px_rgba(21,22,21,0.06)] backdrop-blur-md">
-                {beat.eyebrow && (
-                  <span className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5F7A52]">
-                    {beat.eyebrow}
-                  </span>
-                )}
-                <p className="text-[22px] sm:text-[32px] leading-[1.12] font-medium tracking-tight text-[#151615]">
+        {/* Opening Full-Screen Bold "SplitLedger" Wordmark — clean, zero card clutter behind it */}
+        <div
+          ref={wordmarkRef}
+          className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center px-6 text-center will-change-[transform,opacity]"
+        >
+          <h1 className="select-none text-[clamp(3.6rem,15.5vw,13rem)] leading-[0.9] font-semibold tracking-[-0.045em] text-[#151615]">
+            SplitLedger
+          </h1>
+        </div>
+
+        {/* Alternating Left / Right Dedicated Side Headline Columns (vertically centered on desktop) */}
+        {SIDE_BEATS.map((beat, idx) => {
+          const isLeft = beat.side === 'left';
+          return (
+            <div
+              key={beat.id}
+              ref={(el) => {
+                beatRefs.current[idx] = el;
+              }}
+              style={{ opacity: 0 }}
+              className={`pointer-events-none absolute inset-x-0 top-6 z-20 flex flex-col px-6 will-change-[transform,opacity] lg:top-0 lg:bottom-0 lg:w-[42%] lg:justify-center lg:px-10 xl:px-14 ${
+                isLeft
+                  ? 'items-center text-center lg:left-0 lg:right-auto lg:items-start lg:text-left'
+                  : 'items-center text-center lg:left-auto lg:right-0 lg:items-start lg:text-left'
+              }`}
+            >
+              <div className="max-w-[360px] lg:max-w-[440px]">
+                <span className="mb-2.5 inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#4C6441]">
+                  {beat.eyebrow}
+                </span>
+                <h2 className="text-[28px] sm:text-[34px] lg:text-[40px] leading-[1.06] font-medium tracking-tight text-[#151615]">
                   <span className="block">{beat.lead}</span>
-                  <em className="block font-serif text-[27px] sm:text-[40px] italic font-normal text-[#2C3426]">
+                  <em className="mt-1 block font-serif text-[32px] sm:text-[40px] lg:text-[46px] xl:text-[48px] italic font-normal leading-[1.02] text-[#2C3426]">
                     {beat.accent}
                   </em>
+                </h2>
+                <p className="mt-3 sm:mt-4 text-[13.5px] sm:text-[15px] leading-relaxed text-[#464941]">
+                  {beat.body}
                 </p>
 
                 {beat.showCta && (
                   <button
                     type="button"
                     onClick={onStartSplitting}
-                    className="cta-pill mt-4 inline-flex h-10 items-center justify-between gap-3 rounded-xl pl-4 pr-2 text-xs font-medium tracking-tight cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5F7A52]"
+                    className="cta-pill mt-5 inline-flex h-11 items-center justify-between gap-3 rounded-xl pl-4 pr-2 text-xs font-medium tracking-tight cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5F7A52]"
                   >
                     <span>Open live splitter</span>
                     <span
                       aria-hidden="true"
-                      className="cta-arrow grid h-6 w-6 place-items-center rounded-md bg-[#242424]"
+                      className="cta-arrow grid h-7 w-7 place-items-center rounded-md bg-[#242424]"
                     >
-                      <svg width="9" height="8" viewBox="0 0 9 8" fill="none" stroke="#E4E4E7" strokeWidth="1.2">
+                      <svg width="10" height="9" viewBox="0 0 9 8" fill="none" stroke="#E4E4E7" strokeWidth="1.2">
                         <path d="M0 4h8M4.8 .8 8 4 4.8 7.2" />
                       </svg>
                     </span>
                   </button>
                 )}
               </div>
-            )}
-          </div>
-        ))}
+            </div>
+          );
+        })}
 
-        {/* Bottom scroll cue & subtle preload progress indicator */}
+        {/* Minimal bottom scroll cue & subtle preload bar */}
         <div
           ref={cueRef}
-          className="pointer-events-none absolute inset-x-0 bottom-8 sm:bottom-10 flex flex-col items-center gap-3 px-6"
+          className="pointer-events-none absolute inset-x-0 bottom-8 sm:bottom-10 z-20 flex flex-col items-center gap-3 px-6"
         >
           <div className="flex flex-col items-center gap-1 text-[#3B3E34]">
             <span className="text-xs font-medium tracking-[0.02em]">Scroll to explore</span>
