@@ -52,13 +52,13 @@ export function HeroEditorial({
 
         {/* Stacked Floating Card Cluster synced live with ledger state */}
         <div className="relative z-10 mx-auto my-auto w-full max-w-[408px] pt-3 pb-6">
-          <div className="relative h-[400px] sm:h-[416px]">
+          <div className="relative h-[440px] sm:h-[416px]">
             {/* Card 1: Coral Group Total Card */}
             <motion.article
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute left-2 sm:left-4 top-0 z-10 flex h-[184px] w-[204px] sm:w-[224px] flex-col justify-between rounded-xl bg-[#FE8A70] p-4 sm:p-5"
+              className="absolute left-0 sm:left-4 top-0 z-10 flex h-[176px] sm:h-[184px] w-[212px] sm:w-[224px] flex-col justify-between rounded-xl bg-[#FE8A70] p-4 sm:p-5"
             >
               <span
                 aria-hidden="true"
@@ -89,7 +89,7 @@ export function HeroEditorial({
               initial={{ opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-              className="glass-card absolute right-0 top-32 z-30 w-[220px] sm:w-[244px] rounded-xl p-3.5"
+              className="glass-card absolute right-0 top-[186px] sm:top-32 z-30 w-[224px] sm:w-[244px] rounded-xl p-3.5"
             >
               <div className="divide-y divide-white/30">
                 {recentThree.length === 0 ? (
@@ -137,7 +137,7 @@ export function HeroEditorial({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.52, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute left-0 top-64 z-20 flex h-[132px] w-[184px] sm:w-[196px] flex-col justify-between rounded-xl bg-[#2C3426] p-3.5 text-[#F1F3ED]"
+              className="absolute left-0 top-[308px] sm:top-64 z-20 flex h-[126px] sm:h-[132px] w-[176px] sm:w-[196px] flex-col justify-between rounded-xl bg-[#2C3426] p-3.5 text-[#F1F3ED]"
             >
               <div className="flex flex-col gap-0.5 text-[11px] leading-tight tracking-tight text-[#F1F3ED]/90">
                 <span>Instant ledger</span>
